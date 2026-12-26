@@ -1,0 +1,42 @@
+`timescale 1ns/1ps
+// Self-checking testbench for the 16 rows of supplied practice-data.csv.
+// Run from repository root with:
+// iverilog -g2001 -o build/controller_tb testbench/digital_controller_tb.v rtl/digital_controller.v
+// vvp build/controller_tb
+
+module digital_controller_tb;
+    reg reset, enable, input_a, input_b;
+    wire controller_out;
+    reg expected;
+    integer i;
+    integer errors;
+
+    digital_controller dut (
+        .reset(reset), .enable(enable), .input_a(input_a),
+        .input_b(input_b), .controller_out(controller_out)
+    );
+
+    initial begin
+        errors = 0;
+        $display("case_id,reset,enable,input_a,input_b,expected,observed,status");
+        for (i = 0; i < 16; i = i + 1) begin
+            reset  = (i >> 3) & 1;
+            enable = (i >> 2) & 1;
+            input_a = (i >> 1) & 1;
+            input_b = i & 1;
+            expected = (~reset) & enable & input_a & input_b;
+            #5;
+            if (controller_out !== expected) begin
+                $display("T%02d,%0d,%0d,%0d,%0d,%0d,%0d,FAIL",
+                    i+1, reset, enable, input_a, input_b, expected, controller_out);
+                errors = errors + 1;
+            end else begin
+                $display("T%02d,%0d,%0d,%0d,%0d,%0d,%0d,PASS",
+                    i+1, reset, enable, input_a, input_b, expected, controller_out);
+            end
+        end
+        if (errors == 0) $display("SUMMARY: PASS - 16/16 vectors");
+        else $display("SUMMARY: FAIL - %0d mismatches", errors);
+        $finish;
+    end
+endmodule

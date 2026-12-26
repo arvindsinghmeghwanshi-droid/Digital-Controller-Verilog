@@ -1,0 +1,62 @@
+# Digital Controller — Swynex VLSI Internship Task 02
+
+## Objective
+Implement a small synthesizable digital controller in Verilog using the supplied fictional practice dataset.
+
+## Source data and workflow
+- `data/original/practice-data.csv`: original 16-row, 6-field input supplied for the task.
+- `data/original/data-dictionary.csv`: supplied field descriptions.
+- `data/original/validation-template.csv`: original validation template.
+- `rtl/digital_controller.v`: synthesizable Verilog implementation.
+- `testbench/digital_controller_tb.v`: self-checking HDL testbench for all 16 binary combinations.
+- `validation/validate.py`: reproducible Python reference-model and input-domain validator.
+- `data/output/`: generated practice results and completed validation template.
+- `validation/validation-report.txt`: output from the executed Python validation.
+
+## Design inferred from supplied truth table
+The supplied practice data has exactly one row with `expected_output=1`: T08 (`reset=0`, `enable=1`, `input_a=1`, `input_b=1`). All other 15 rows have expected output 0. The implemented Boolean expression is:
+
+`controller_out = (~reset) & enable & input_a & input_b`
+
+The output is therefore high only when reset is inactive and enable, input_a and input_b are all high.
+
+## Assumptions and decisions
+1. All four control/data inputs are single-bit binary signals (0 or 1), as represented by every row in the supplied CSV.
+2. `reset` is active-high in the supplied truth table: when reset=1, output is 0 for all combinations.
+3. The module is combinational. No clock, state register, or timing behavior is specified in the task data.
+4. The `case_id` field is an identifier and is preserved as text.
+5. Missing values are not silently changed to 0. The validation script rejects blank fields.
+6. Values outside the binary domain (for example reset=2) are rejected by the data validator. Such values cannot be represented on a 1-bit Verilog port and are not passed to the RTL module.
+7. No additional real-world behavior is inferred beyond the supplied practice truth table.
+
+## Validation
+Run:
+```bash
+python validation/validate.py
+```
+This checks all 16 supplied records against the implemented Boolean equation and creates:
+- `data/output/practice-results.csv`
+- `data/output/validation-template-completed.csv`
+- `validation/validation-report.txt`
+
+The three required categories are included: normal input, missing input, and constraint violation. Missing and out-of-domain data are expected to be rejected at the input-validation stage.
+
+## HDL simulation
+The HDL testbench checks all 16 binary combinations and prints PASS/FAIL for each vector.
+
+Using Icarus Verilog:
+```bash
+mkdir -p build
+iverilog -g2001 -o build/controller_tb testbench/digital_controller_tb.v rtl/digital_controller.v
+vvp build/controller_tb
+```
+Using Vivado: create a project, add `rtl/digital_controller.v` and `testbench/digital_controller_tb.v`, set `digital_controller_tb` as simulation top, then run behavioral simulation.
+
+## Tools and limitations
+- Verilog-2001 RTL.
+- Python 3 standard library for CSV/data validation.
+- The Python validation was executed to generate the included report. An HDL simulator was not available in the preparation environment, so no HDL simulator transcript is claimed here. Run the testbench in Icarus Verilog or Vivado for simulator-generated evidence.
+- This is a combinational exercise; it does not implement a clocked FSM, protocol, or physical FPGA pin interface.
+
+## Reproducibility
+Use Python 3.8+ and run the command above from the repository root. The script uses only the Python standard library.
